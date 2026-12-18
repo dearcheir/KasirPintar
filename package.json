@@ -1,0 +1,15 @@
+{
+  "name": "kasirpintar-ai",
+  "version": "1.0.0",
+  "description": "MVP KasirPintar AI - kasir, stok, dan prediksi permintaan untuk UMKM (UAS MPPL Kelompok 5)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-reporter=spec test/*.test.js",
+    "test:unit": "node --test --test-reporter=spec test/unit.test.js",
+    "test:integration": "node --test --test-reporter=spec test/integration.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "express": "^4.19.2" },
+  "license": "MIT"
+}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KasirPintar AI</title>
+<style>
+:root{--bg:#eef2f0;--ink:#14211c;--mut:#5b6b64;--line:#cfd8d3;--card:#fff;--ac:#0f6b5c;--ac2:#0b5145;--warn:#b26500;--bad:#b3261e;--ok:#1b7a43}
+@media(prefers-color-scheme:dark){:root{--bg:#10171a;--ink:#e6efe9;--mut:#93a39b;--line:#2a3a37;--card:#17211f;--ac:#3fb59f;--ac2:#62cdb8;--warn:#e3a043;--bad:#f2766e;--ok:#5dc98a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+h1{font-size:1.15rem;margin:0}h2{font-size:1.05rem;margin:0 0 10px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+nav{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+button,input,select{font:inherit}
+button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer}
+button.primary,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ac2);outline-offset:2px}
+input,select{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:1fr 1fr}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.row{display:flex;gap:8px;margin-bottom:8px}.row>*{flex:1}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{padding:2px 8px;border-radius:99px;font-size:.85rem;border:1px solid currentColor}
+.warn{color:var(--warn)}.bad{color:var(--bad)}.ok{color:var(--ok)}.mut{color:var(--mut)}
+.msg{min-height:1.4em;margin:6px 0}.hidden{display:none}
+.total{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+.spark{display:inline-flex;gap:2px;align-items:flex-end;height:22px}.spark i{width:6px;background:var(--ac);display:block}
+</style>
+</head>
+<body>
+<header><h1>KasirPintar AI</h1><div><span id="who" class="mut"></span> <button id="logout" class="hidden">Keluar</button></div></header>
+<main>
+<section id="auth" class="card" style="max-width:420px;margin:30px auto">
+  <h2 id="authTitle">Masuk ke toko Anda</h2>
+  <div id="nameRow" class="hidden"><label>Nama usaha<input id="aName" autocomplete="organization"></label></div>
+  <label>Email<input id="aEmail" type="email" autocomplete="email"></label><br><br>
+  <label>Kata sandi (minimal 8 karakter)<input id="aPass" type="password" autocomplete="current-password"></label>
+  <p id="authMsg" class="msg bad" role="alert"></p>
+  <div class="row"><button class="primary" id="authGo">Masuk</button><button id="authSwitch">Daftar usaha baru</button></div>
+</section>
+
+<section id="app" class="hidden">
+<nav id="tabs"><button data-t="kasir" class="on">Kasir</button><button data-t="produk">Produk dan stok</button><button data-t="laporan">Laporan</button><button data-t="prediksi">Prediksi stok</button></nav>
+
+<div id="t-kasir" class="grid">
+  <div class="card"><h2>Pilih produk</h2><div id="pickList"></div><p id="pickEmpty" class="mut hidden">Belum ada produk. Tambahkan di tab Produk dan stok.</p></div>
+  <div class="card"><h2>Keranjang</h2><table><tbody id="cart"></tbody></table>
+    <p>Total <span class="total" id="total">Rp0</span></p>
+    <div class="row"><select id="pay"><option value="cash">Tunai</option><option value="qris">QRIS</option></select><input id="paid" type="number" min="0" placeholder="Uang diterima"></div>
+    <p id="saleMsg" class="msg" role="status"></p>
+    <button class="primary" id="checkout">Bayar</button> <button id="clear">Kosongkan</button></div>
+</div>
+
+<div id="t-produk" class="hidden">
+  <div class="card"><h2>Tambah produk</h2><div class="row"><input id="pName" placeholder="Nama produk"><input id="pPrice" type="number" min="0" placeholder="Harga (Rp)"><input id="pStock" type="number" min="0" placeholder="Stok"></div><button class="primary" id="addProd">Simpan produk</button><p id="prodMsg" class="msg bad" role="alert"></p></div>
+  <div class="card"><h2>Daftar produk</h2><table><thead><tr><th>Nama</th><th class="n">Harga</th><th class="n">Stok</th><th></th></tr></thead><tbody id="prodList"></tbody></table></div>
+</div>
+
+<div id="t-laporan" class="hidden">
+  <div class="card"><h2>Ringkasan 7 hari terakhir</h2><p><span class="total" id="rRev">Rp0</span> dari <b id="rTx">0</b> transaksi</p><h2>Produk terlaris</h2><table><tbody id="rTop"></tbody></table></div>
+</div>
+
+<div id="t-prediksi" class="hidden">
+  <div class="card"><h2>Prediksi permintaan 7 hari ke depan</h2>
+    <p class="mut">Dihitung dari rata-rata penjualan 7 hari terakhir. Makin banyak riwayat, makin berguna.</p>
+    <button id="seed">Isi data contoh 28 hari (untuk demo)</button><p id="seedMsg" class="msg"></p>
+    <table><thead><tr><th>Produk</th><th class="n">Stok</th><th>7 hari terakhir</th><th class="n">Prediksi</th><th class="n">Sisa hari</th><th class="n">Disarankan beli</th></tr></thead><tbody id="fcList"></tbody></table></div>
+</div>
+</section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const rp = (n) => 'Rp' + Math.round(n).toLocaleString('id-ID');
+let token = sessionStorage.getItem('tk') || '', user = null, products = [], cart = {}, register = false;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(method, path, body) {
+  const r = await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text(); const j = t ? JSON.parse(t) : null;
+  if (!r.ok) { if (r.status === 401 && token) logout(); throw new Error((j && j.error) || 'Terjadi kesalahan'); }
+  return j;
+}
+
+function showApp(on) { $('#auth').classList.toggle('hidden', on); $('#app').classList.toggle('hidden', !on); $('#logout').classList.toggle('hidden', !on); $('#who').textContent = on && user ? user.name + ' (' + (user.role === 'owner' ? 'pemilik' : 'kasir') + ')' : ''; }
+function logout() { token = ''; user = null; sessionStorage.removeItem('tk'); showApp(false); }
+$('#logout').onclick = logout;
+
+$('#authSwitch').onclick = () => { register = !register; $('#nameRow').classList.toggle('hidden', !register); $('#authTitle').textContent = register ? 'Daftarkan usaha Anda' : 'Masuk ke toko Anda'; $('#authGo').textContent = register ? 'Daftar' : 'Masuk'; $('#authSwitch').textContent = register ? 'Sudah punya akun' : 'Daftar usaha baru'; $('#authMsg').textContent = ''; };
+$('#authGo').onclick = async () => {
+  try {
+    const body = { email: $('#aEmail').value, password: $('#aPass').value }; if (register) body.name = $('#aName').value;
+    const r = await api('POST', register ? '/auth/register' : '/auth/login', body);
+    token = r.token; user = r.user; sessionStorage.setItem('tk', token); showApp(true); loadAll();
+  } catch (e) { $('#authMsg').textContent = e.message; }
+};
+
+$('#tabs').onclick = (e) => { const t = e.target.dataset.t; if (!t) return; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b === e.target)); ['kasir', 'produk', 'laporan', 'prediksi'].forEach((x) => $('#t-' + x).classList.toggle('hidden', x !== t)); if (t === 'laporan') loadReport(); if (t === 'prediksi') loadForecast(); };
+
+async function loadProducts() { products = await api('GET', '/products'); renderProducts(); renderPick(); renderCart(); }
+function renderProducts() {
+  const owner = user && user.role === 'owner';
+  $('#prodList').innerHTML = products.map((p) => `<tr><td>${esc(p.name)}</td><td class="n">${rp(p.price)}</td><td class="n ${p.stock <= 5 ? 'warn' : ''}">${p.stock}${p.stock <= 5 ? ' (menipis)' : ''}</td><td class="n">${owner ? `<button data-restock="${p.id}">+ Stok</button> <button data-del="${p.id}">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="mut">Belum ada produk.</td></tr>';
+}
+$('#prodList').onclick = async (e) => {
+  const id = e.target.dataset.restock || e.target.dataset.del; if (!id) return;
+  try {
+    if (e.target.dataset.del) { if (!confirm('Hapus produk ini?')) return; await api('DELETE', '/products/' + id); }
+    else { const n = parseInt(prompt('Tambah stok berapa?', '10'), 10); if (!n || n < 1) return; const p = products.find((x) => x.id === id); await api('PUT', '/products/' + id, { stock: p.stock + n }); }
+    loadProducts();
+  } catch (err) { $('#prodMsg').textContent = err.message; }
+};
+$('#addProd').onclick = async () => {
+  try { await api('POST', '/products', { name: $('#pName').value, price: Number($('#pPrice').value), stock: parseInt($('#pStock').value, 10) }); ['#pName', '#pPrice', '#pStock'].forEach((s) => ($(s).value = '')); $('#prodMsg').textContent = ''; loadProducts(); }
+  catch (e) { $('#prodMsg').textContent = e.message; }
+};
+
+function renderPick() {
+  $('#pickEmpty').classList.toggle('hidden', products.length > 0);
+  $('#pickList').innerHTML = products.map((p) => `<div class="row" style="align-items:center"><span style="flex:3">${esc(p.name)}<br><small class="mut">${rp(p.price)} | stok ${p.stock}</small></span><button data-add="${p.id}" ${p.stock < 1 ? 'disabled' : ''}>Tambah</button></div>`).join('');
+}
+$('#pickList').onclick = (e) => { const id = e.target.dataset.add; if (!id) return; const p = products.find((x) => x.id === id); if ((cart[id] || 0) + 1 > p.stock) return; cart[id] = (cart[id] || 0) + 1; renderCart(); };
+function cartTotal() { return Object.entries(cart).reduce((s, [id, q]) => { const p = products.find((x) => x.id === id); return s + (p ? p.price * q : 0); }, 0); }
+function renderCart() {
+  $('#cart').innerHTML = Object.entries(cart).map(([id, q]) => { const p = products.find((x) => x.id === id); return p ? `<tr><td>${esc(p.name)}</td><td class="n">${q} x ${rp(p.price)}</td><td class="n"><button data-dec="${id}" aria-label="Kurangi ${esc(p.name)}">-</button></td></tr>` : ''; }).join('') || '<tr><td class="mut">Keranjang kosong</td></tr>';
+  $('#total').textContent = rp(cartTotal());
+}
+$('#cart').onclick = (e) => { const id = e.target.dataset.dec; if (!id) return; cart[id]--; if (cart[id] <= 0) delete cart[id]; renderCart(); };
+$('#clear').onclick = () => { cart = {}; renderCart(); $('#saleMsg').textContent = ''; };
+$('#pay').onchange = () => { $('#paid').classList.toggle('hidden', $('#pay').value !== 'cash'); };
+$('#checkout').onclick = async () => {
+  const m = $('#saleMsg'); m.className = 'msg';
+  try {
+    const items = Object.entries(cart).map(([productId, qty]) => ({ productId, qty }));
+    const s = await api('POST', '/sales', { items, payment: $('#pay').value, paid: Number($('#paid').value) });
+    m.className = 'msg ok'; m.textContent = 'Transaksi berhasil. Total ' + rp(s.total) + (s.change ? ', kembalian ' + rp(s.change) : '') + '.';
+    cart = {}; $('#paid').value = ''; loadProducts();
+  } catch (e) { m.className = 'msg bad'; m.textContent = e.message; }
+};
+
+async function loadReport() { const r = await api('GET', '/reports/summary?days=7'); $('#rRev').textContent = rp(r.revenue); $('#rTx').textContent = r.transactions; $('#rTop').innerHTML = r.topProducts.map((p) => `<tr><td>${esc(p.name)}</td><td class="n">${p.qty} terjual</td><td class="n">${rp(p.revenue)}</td></tr>`).join('') || '<tr><td class="mut">Belum ada penjualan.</td></tr>'; }
+
+async function loadForecast() {
+  const f = await api('GET', '/forecast');
+  $('#fcList').innerHTML = f.map((x) => { const mx = Math.max(1, ...x.series); return `<tr><td>${esc(x.name)}</td><td class="n">${x.stock}</td><td><span class="spark" aria-label="Penjualan 7 hari terakhir">${x.series.map((v) => `<i style="height:${Math.max(2, (v / mx) * 22)}px"></i>`).join('')}</span></td><td class="n">${x.forecast}</td><td class="n ${x.atRisk ? 'bad' : ''}">${x.daysLeft === null ? '-' : x.daysLeft}</td><td class="n">${x.reorderQty > 0 ? `<span class="pill ${x.atRisk ? 'bad' : 'warn'}">${x.reorderQty}</span>` : '<span class="ok">Cukup</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="mut">Belum ada produk.</td></tr>';
+}
+$('#seed').onclick = async () => { try { const r = await api('POST', '/dev/seed'); $('#seedMsg').textContent = r.added + ' transaksi contoh ditambahkan.'; loadForecast(); } catch (e) { $('#seedMsg').textContent = e.message; } };
+
+async function loadAll() { await loadProducts(); $('#paid').classList.toggle('hidden', $('#pay').value !== 'cash'); }
+(async () => { if (!token) return; try { user = await api('GET', '/me'); showApp(true); loadAll(); } catch { logout(); } })();
+</script>
+</body>
+</html>
